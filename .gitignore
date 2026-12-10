@@ -28,3 +28,20 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+/src/фото/dot.png
+/src/фото/
+/src/UnitTest/
+/src/TaskSolution/
+/src/TaskInterfice/
+/src/Task/
+/src/Leaning/
+/src/JavaRush/
+/src/IncapsuliaciaJavaTask/
+/src/Game/
+/src/EGE/
+/src/com/Java/
+/src/BookTask/
+
+**/.idea/
+dfshfg/
+*.iml
