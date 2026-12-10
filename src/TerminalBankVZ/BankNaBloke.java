@@ -15,10 +15,11 @@ public class BankNaBloke {
     private static HashMap<Double, String> HISTORY = new HashMap<>();
     private static HashMap<BankAccount, LocalDateTime> HISTORY_USER = new HashMap<>();
     private static double MY_BALANCE = 1000.0;
-    private static Scanner scanner = new Scanner(System.in);
+    private static Scanner SCANNER = new Scanner(System.in);
+    public static HashMap<String, BankAccount> userBank = new HashMap<>();
 
-    static void main() throws InsufficientFindException, IOException, NotUsersException{
-        HashMap<String, BankAccount> userBank = new HashMap<>();
+    static void main() throws InsufficientFindException, IOException, NotUsersException {
+
         loadDatabase(userBank);
 
         boolean isActive = true;
@@ -37,20 +38,20 @@ public class BankNaBloke {
         while (isActive) {
 
             LocalDateTime time = LocalDateTime.now();
-            System.out.println(" ");
-            System.out.println("                               === " + NAME_COMPANY + " ===");
-            System.out.println(menu);
-            System.out.print("Выберите действие (введите цифру действия): ");
-            int inputMenu = scanner.nextInt();
-            scanner.nextLine();
+            IO.println(" ");
+            IO.println("                               === " + NAME_COMPANY + " ===");
+            IO.println(menu);
+            IO.print("Выберите действие (введите цифру действия): ");
+            int inputMenu = SCANNER.nextInt();
+            SCANNER.nextLine();
             DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm.ss");
 
             switch (inputMenu) {
                 // купить подписку 0
                 case 0:
-                    buyPremium(userBank, scanner);
+                    buyPremium(userBank);
                     break;
-                    // 1. Пополнить баланс (себе)
+                // 1. Пополнить баланс (себе)
                 case 1:
                     depositAmount(time);
                     break;
@@ -68,7 +69,7 @@ public class BankNaBloke {
                     break;
                 // 5. Показать пользователей
                 case 5:
-                    databaseUser(userBank);
+                    databaseUser();
                     break;
                 // 6. Показать баланс пользователей
                 case 6:
@@ -76,7 +77,7 @@ public class BankNaBloke {
                     break;
                 // 7. Заблокировать пользователя
                 case 7:
-                    System.out.println(banUserMode(scanner, userBank));
+                    System.out.println(banUserMode(userBank));
                     break;
                 // 8. Перевести деньги другому пользователю
                 case 8:
@@ -101,29 +102,31 @@ public class BankNaBloke {
         return MY_BALANCE;
     }
 
-    private static void buyPremium(HashMap<String, BankAccount> userBank, Scanner scanner) {
+    private static void buyPremium(HashMap<String, BankAccount> userBank) throws InsufficientFindException {
         System.out.println("Кто покупает подписку: ");
-        String input = scanner.nextLine();
+        String input = SCANNER.nextLine();
 
         if (userBank.containsKey(input)) {
             BankAccount account = userBank.get(input);
-            account.buyPremium(account);
+            account.buyPremium();
         }
     }
 
     // переделать переводы (потом)
+
     /**
      * @return нечего
-     * @throws IOException исключение при вызове loadDatabase
+     * @throws IOException       исключение при вызове loadDatabase
      * @throws NotUsersException если пользователь не найден или не существует
-     * */
+     *
+     */
 
-    private static void transactionUserForUser(HashMap<String, BankAccount> userBank) throws IOException, NotUsersException{
+    private static void transactionUserForUser(HashMap<String, BankAccount> userBank) throws IOException, NotUsersException {
         loadDatabase(userBank);
         IO.println("Кто переводит?");
-        String inputUser = scanner.nextLine();
+        String inputUser = SCANNER.nextLine();
         IO.println("Кому?");
-        String inputUser1 = scanner.nextLine();
+        String inputUser1 = SCANNER.nextLine();
 
         if (userBank.containsKey(inputUser)) {
             if (userBank.containsKey(inputUser1)) {
@@ -136,29 +139,36 @@ public class BankNaBloke {
                 } catch (InsufficientFindException e) {
                     System.out.println(e.getMessage());
                 }
-            } else {throw new NotUsersException("Пользователь отсутствует!");}
-        } else {throw new NotUsersException("Пользователь отсутствует!");}
+            } else {
+                throw new NotUsersException("Пользователь отсутствует!");
+            }
+        } else {
+            throw new NotUsersException("Пользователь отсутствует!");
+        }
     }
 
     /**
      * Метод для регистрации нового пользователя
-     * @throws NotUsersException Если пользователь ввел пустое имя или совпадение по имени
+     *
      * @return добавляет пользователя в БД
-     * */
+     * @throws NotUsersException Если пользователь ввел пустое имя или совпадение по имени
+     *
+     */
 
-    private static void register(HashMap<String, BankAccount> userBank) throws NotUsersException{
+    private static void register(HashMap<String, BankAccount> userBank) throws NotUsersException {
         IO.println("Введите ваше имя для регистрации: ");
-        String accOwner = scanner.nextLine();
+        String accOwner = SCANNER.nextLine();
 
         if (accOwner.trim().isEmpty()) {
             throw new NotUsersException("Ошибка! Имя не может быть пустым!");
         }
 
         if (userBank.containsKey(accOwner)) {
-            throw new NotUsersException("Ошибка! пользователь с таким именем уже существует!");
+            IO.println("Добрый день! " + accOwner);
+            return;
         }
 
-        BankAccount newUserBank = new BankAccount(accOwner, MY_BALANCE, false);
+        BankAccount newUserBank = new BankAccount(accOwner, MY_BALANCE, true);
         userBank.put(accOwner, newUserBank);
         IO.println("Пользователь " + accOwner + " Успешно зарегистрирован!");
         IO.println(TransactionStatusVZ.STATUS_SUCCESSFULLY);
@@ -166,24 +176,26 @@ public class BankNaBloke {
 
     /**
      * Метод для перевода с личного счета на счет получателя
+     *
      * @return Возращает статус переведа
-     * @throws IOException исключение при вызове метода loadDatabase
-     * @throws NotUsersException исключение при отсутствии пользователя
+     * @throws IOException               исключение при вызове метода loadDatabase
+     * @throws NotUsersException         исключение при отсутствии пользователя
      * @throws InsufficientFindException недостаточно средств или неверная сумма
-     * */
+     *
+     */
 
     private static TransactionStatusVZ transactionMeAndUser(HashMap<String, BankAccount> userBank,
-                                                            LocalDateTime localDateTime) throws IOException, NotUsersException, InsufficientFindException{
+                                                            LocalDateTime localDateTime) throws IOException, NotUsersException, InsufficientFindException {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
         String text = localDateTime.format(formatter);
         loadDatabase(userBank);
         IO.print("Кому перевести деньги? : ");
-        String userNameTransaction = scanner.nextLine();
+        String userNameTransaction = SCANNER.nextLine();
 
         if (userBank.containsKey(userNameTransaction)) {
             IO.print("Сколько перевести? : ");
-            double transaction = scanner.nextDouble();
-            scanner.nextLine();
+            double transaction = SCANNER.nextDouble();
+            SCANNER.nextLine();
 
             if (transaction <= MY_BALANCE) {
                 MY_BALANCE -= transaction;
@@ -210,10 +222,13 @@ public class BankNaBloke {
 
     // 2. снять наличные
     private static void anAmountMoney(LocalDateTime localDateTime) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
+        String text = localDateTime.format(formatter);
         IO.println("Сколько снять?: ");
-        double anAmountMoney = scanner.nextDouble();
-        scanner.nextLine();
-        anAmountTransaction(anAmountMoney, localDateTime, true);
+        double anAmountMoney = SCANNER.nextDouble();
+        SCANNER.nextLine();
+        IO.println("Деньги сняли " + anAmountTransaction(anAmountMoney, localDateTime, true) + " " + text);
+
     }
 
     // 6. Показать баланс пользователей
@@ -228,8 +243,8 @@ public class BankNaBloke {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
         String text = localDateTime.format(formatter);
         IO.print("Пополнить баланс на ");
-        double depositAmount = scanner.nextDouble();
-        scanner.nextLine();
+        double depositAmount = SCANNER.nextDouble();
+        SCANNER.nextLine();
         IO.println("Деньги усмешно зачислены: " + depStatusVZ(depositAmount, localDateTime, true) + " " + text);
     }
 
@@ -297,9 +312,9 @@ public class BankNaBloke {
     }
 
     // 7. Заблокировать пользователя
-    private static TransactionStatusVZ banUserMode(Scanner scanner, HashMap<String, BankAccount> userBank) {
+    private static TransactionStatusVZ banUserMode(HashMap<String, BankAccount> userBank) {
         System.out.print("Заблокировать пользователя: ");
-        String bannedUserBank = scanner.nextLine();
+        String bannedUserBank = SCANNER.nextLine();
         // Если пользователь найдем убераем его из списка
         // Иначе просто отсутствие пользователя
         if (userBank.containsKey(bannedUserBank)) {
@@ -310,12 +325,11 @@ public class BankNaBloke {
     }
 
 
-
     private static void fundsTransfer(BankAccount user,
                                       BankAccount user1) throws InsufficientFindException {
         System.out.println("Пользователь " + user.getAccountOwner() + " Переводит деньги " + user1.getAccountOwner());
         System.out.print("Сумма: ");
-        double deposit = scanner.nextDouble();
+        double deposit = SCANNER.nextDouble();
 
         if (deposit > 0 && deposit <= 50_000 && user.isPremiumActive()) {
             if (user.getBalance() > 0 && deposit <= user.getBalance()) {
@@ -331,7 +345,7 @@ public class BankNaBloke {
         }
     }
 
-    private static void saveDatabase(HashMap<String, BankAccount> userBank, LocalDateTime localDateTime) {
+    protected static void saveDatabase(HashMap<String, BankAccount> userBank, LocalDateTime localDateTime) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
         Path path = Path.of("src/TerminalBankVZ/bankDatabase.txt");
         StringBuilder sb = new StringBuilder();
@@ -343,7 +357,7 @@ public class BankNaBloke {
                     .append(";")
                     .append(account.getBalance())
                     .append(";")
-                    .append(account.getSubscriptionEndData() == null ? "" : account.getSubscriptionEndData())
+                    .append(account.getSubscriptionEndData() == null ? "false" : account.getSubscriptionEndData())
                     .append(";")
                     .append(text)
                     .append("\n");
@@ -356,8 +370,8 @@ public class BankNaBloke {
             System.err.println("Ошибка при сохранении базы: " + e.getMessage());
         }
     }
-    // ПОТОМ НОРМ СДЕЛАТЬ(БД) ЧТО ТУТ ДЕЛАТЬ?
-    private static void loadDatabase(HashMap<String, BankAccount> userBank) throws IOException {
+
+    private static void loadDatabase(HashMap<String, BankAccount> userBank) {
         Path path = Path.of("src/TerminalBankVZ/bankDatabase.txt");
 
         if (!Files.exists(path)) {
@@ -388,25 +402,22 @@ public class BankNaBloke {
         }
     }
 
-    private static void databaseUser(HashMap<String, BankAccount> user) {
+    private static void databaseUser() {
         Path path = Path.of("src/TerminalBankVZ/bankDatabase.txt");
 
         try {
             List<String> list = Files.readAllLines(path);
 
             for (String line : list) {
-                // пропускаем пустые строки
                 if (line.trim().isEmpty()) {
                     continue;
                 }
-
                 String[] data = line.split(";");
                 String name = data[0];
                 double balance = Double.parseDouble(data[1]);
                 boolean isPrime = Boolean.parseBoolean(data[2]);
                 IO.println("Имя " + name + " Баланс " + balance + " статус подписки " + isPrime);
             }
-
             IO.println("Пользователей в базе " + list.size());
         } catch (Exception e) {
             System.err.println(TransactionStatusVZ.STATUS_ERROR);

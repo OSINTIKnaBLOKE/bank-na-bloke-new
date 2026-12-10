@@ -1,20 +1,19 @@
 package TerminalBankVZ;
 
-import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Scanner;
 
 public class BankAccount {
     private String accountOwner;
     private double accountBalance;
-    private LocalDate subscriptionEndData;
+    private LocalDateTime subscriptionEndData;
     private boolean statusPrime;
-    private Scanner scanner;
+    private static Scanner scanner = new Scanner(System.in);
 
     BankAccount(String accountOwner,
                 double accountBalance,
                 boolean statusPrime,
-                LocalDate subscriptionEndData)
-    {
+                LocalDateTime subscriptionEndData) {
         this.accountOwner = accountOwner;
         this.accountBalance = accountBalance;
         this.statusPrime = statusPrime;
@@ -23,8 +22,7 @@ public class BankAccount {
 
     BankAccount(String accountOwner,
                 double accountBalance,
-                boolean statusPrime)
-    {
+                boolean statusPrime) {
         this.accountOwner = accountOwner;
         this.accountBalance = accountBalance;
         this.statusPrime = statusPrime;
@@ -42,11 +40,11 @@ public class BankAccount {
         this.accountBalance = accountBalance;
     }
 
-    public void addMoney(double amount){
+    public void addMoney(double amount) {
         this.accountBalance += amount;
     }
 
-    public void subtractMoney(double amount){
+    public void subtractMoney(double amount) {
         this.accountBalance -= amount;
     }
 
@@ -59,7 +57,7 @@ public class BankAccount {
     }
 
     // покупка подписки
-    public void buyPremium(BankAccount userBank){
+    public void buyPremium() throws InsufficientFindException {
 
         System.out.println("Подписка на 1 месяц: 1000.00");
         System.out.println("Подписка на 3 месяца: 3000.00");
@@ -72,35 +70,39 @@ public class BankAccount {
         int buy = scanner.nextInt();
         int status = statusBalance(buy);
 
-        if(userBank.getBalance() >= buy){
-            this.subscriptionEndData = LocalDate.now().plusMonths(status);
-            double r = userBank.getBalance() - buy;
-            userBank.setAccountBalance(r);
+        if (this.accountBalance >= buy) {
+            this.subscriptionEndData = LocalDateTime.now().plusMonths(status);
+            this.accountBalance = accountBalance - buy;
+            this.statusPrime = true;
+        } else {
+            throw new InsufficientFindException("Недостаточно средств");
         }
+        BankNaBloke.saveDatabase(BankNaBloke.userBank, subscriptionEndData);
     }
 
-    public boolean isPremiumActive(){
-        if(subscriptionEndData == null){
+    public boolean isPremiumActive() {
+        if (subscriptionEndData == null) {
             return false;
         }
 
-        return LocalDate.now().isBefore(subscriptionEndData) || LocalDate.now().isEqual(subscriptionEndData);
+        return LocalDateTime.now().isBefore(subscriptionEndData) || LocalDateTime.now().isEqual(subscriptionEndData);
+
     }
 
-    private int statusBalance(int x){
-        if(x == 1000){
+    private int statusBalance(int x) {
+        if (x == 1000) {
             System.out.println(TransactionStatusVZ.STATUS_SUCCESSFULLY);
             return 1;
         }
-        if(x == 3000){
+        if (x == 3000) {
             System.out.println(TransactionStatusVZ.STATUS_SUCCESSFULLY);
             return 3;
         }
-        if(x == 6000){
+        if (x == 6000) {
             System.out.println(TransactionStatusVZ.STATUS_SUCCESSFULLY);
             return 6;
         }
-        if(x == 10000){
+        if (x == 10000) {
             System.out.println(TransactionStatusVZ.STATUS_SUCCESSFULLY);
             return 12;
         }
@@ -108,11 +110,11 @@ public class BankAccount {
         return 0;
     }
 
-    public LocalDate getSubscriptionEndData() {
+    public LocalDateTime getSubscriptionEndData() {
         return subscriptionEndData;
     }
 
-    public void setSubscriptionEndData(LocalDate subscriptionEndData) {
+    public void setSubscriptionEndData(LocalDateTime subscriptionEndData) {
         this.subscriptionEndData = subscriptionEndData;
     }
 }
