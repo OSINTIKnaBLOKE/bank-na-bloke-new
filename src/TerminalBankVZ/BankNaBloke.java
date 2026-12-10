@@ -91,6 +91,7 @@ public class BankNaBloke {
                     break;
                 case 10:
                     transactionUserForUser(userBank);
+                    break;
                 default:
                     System.err.println("Неизвестная операция " + TransactionStatusVZ.STATUS_ERROR);
             }
