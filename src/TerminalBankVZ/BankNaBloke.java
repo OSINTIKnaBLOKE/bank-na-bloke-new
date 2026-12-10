@@ -6,6 +6,7 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Scanner;
 
 public class BankNaBloke {
@@ -109,8 +110,8 @@ public class BankNaBloke {
     // переделать переводы (потом)
     /**
      * @return нечего
-     * @throws IOException - исключение при вызове loadDatabase
-     * @throws NotUsersException - если пользователь не найден или не существует
+     * @throws IOException исключение при вызове loadDatabase
+     * @throws NotUsersException если пользователь не найден или не существует
      * */
 
     private static void transactionUserForUser(HashMap<String, BankAccount> userBank, Scanner scanner) throws IOException, NotUsersException{
@@ -140,8 +141,8 @@ public class BankNaBloke {
 
     /**
      * Метод для регистрации нового пользователя
-     * @throws NotUsersException - Если пользователь ввел пустое имя или совпадение по имени
-     * @return - добавляет пользователя в БД
+     * @throws NotUsersException Если пользователь ввел пустое имя или совпадение по имени
+     * @return добавляет пользователя в БД
      * */
 
     private static void register(Scanner scanner, HashMap<String, BankAccount> userBank) throws NotUsersException{
@@ -165,9 +166,9 @@ public class BankNaBloke {
     /**
      * Метод для перевода с личного счета на счет получателя
      * @return Возращает статус переведо
-     * @throws IOException - исключение при вызове метода loadDatabase
-     * @throws NotUsersException - исключение при отсутствии пользователя
-     * @throws InsufficientFindException - недостаточно средств или неверная сумма
+     * @throws IOException исключение при вызове метода loadDatabase
+     * @throws NotUsersException исключение при отсутствии пользователя
+     * @throws InsufficientFindException недостаточно средств или неверная сумма
      * */
 
     private static TransactionStatusVZ transactionMeAndUser(HashMap<String, BankAccount> userBank,
@@ -203,7 +204,7 @@ public class BankNaBloke {
         Path path = Path.of("src/TerminalBankVZ/bankDatabase.txt");
 
         try {
-            java.util.List<String> list = Files.readAllLines(path);
+            List<String> list = Files.readAllLines(path);
 
             for (String line : list) {
                 // пропускаем пустые строки
@@ -211,7 +212,7 @@ public class BankNaBloke {
                     continue;
                 }
 
-                String[] data = line.split(";");
+                String[] data = line.split("-");
                 String name = data[0];
                 double balance = Double.parseDouble(data[1]);
                 System.out.println("Имя " + name + " Баланс " + balance + " статус подписки " + user.get(name).isPremiumActive());
@@ -258,7 +259,9 @@ public class BankNaBloke {
 
     // Проверкка на снятие
     // доп ко 2
-    private static TransactionStatusVZ anAmountTransaction(double anAmountMoney, LocalDateTime localDateTime, boolean isPremium) {
+    private static TransactionStatusVZ anAmountTransaction(double anAmountMoney,
+                                                           LocalDateTime localDateTime,
+                                                           boolean isPremium) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
 
         if (isPremium) {
@@ -289,7 +292,9 @@ public class BankNaBloke {
     }
 
     // доп к 1-ому
-    private static TransactionStatusVZ depStatusVZ(double depAmount, LocalDateTime localDateTime, boolean isPremium) {
+    private static TransactionStatusVZ depStatusVZ(double depAmount,
+                                                   LocalDateTime localDateTime,
+                                                   boolean isPremium) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
         if (isPremium) {
             if (depAmount < 0) {
@@ -332,13 +337,15 @@ public class BankNaBloke {
         return MY_BALANCE;
     }
 
-    private static void fundsTransfer(Scanner scanner, BankAccount user, BankAccount user1) throws InsufficientFindException {
+    private static void fundsTransfer(Scanner scanner,
+                                      BankAccount user,
+                                      BankAccount user1) throws InsufficientFindException {
         System.out.println("Пользователь " + user.getAccountOwner() + " Переводит деньги " + user1.getAccountOwner());
         System.out.print("Сумма: ");
         double deposit = scanner.nextDouble();
 
         if (deposit > 0 && deposit <= 50_000 && user.isPremiumActive()) {
-            if (user.getBalance() > 0) {
+            if (user.getBalance() > 0 && deposit <= user.getBalance()) {
                 user.subtractMoney(deposit);
                 user1.addMoney(deposit);
 
@@ -397,15 +404,16 @@ public class BankNaBloke {
 
                 String[] data = line.split(";");
                 String name = data[0];
-                double balance = Double.parseDouble(data[1]);
 
-                userBank.put(name, new BankAccount(name, balance, null));
+                userBank.put(name, new BankAccount(name, 1000, null));
             }
 
         } catch (IOException e) {
             System.err.println("Ошибка при загрузке файла " + e.getMessage());
         }
     }
+
+
 }
 
 // Разработчик устал уже писать и переделывать этот код
