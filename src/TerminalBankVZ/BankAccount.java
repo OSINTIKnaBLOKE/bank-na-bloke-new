@@ -7,14 +7,27 @@ public class BankAccount {
     private String accountOwner;
     private double accountBalance;
     private LocalDate subscriptionEndData;
+    private boolean statusPrime;
+    private Scanner scanner;
 
     BankAccount(String accountOwner,
                 double accountBalance,
+                boolean statusPrime,
                 LocalDate subscriptionEndData)
     {
         this.accountOwner = accountOwner;
         this.accountBalance = accountBalance;
+        this.statusPrime = statusPrime;
         this.subscriptionEndData = subscriptionEndData;
+    }
+
+    BankAccount(String accountOwner,
+                double accountBalance,
+                boolean statusPrime)
+    {
+        this.accountOwner = accountOwner;
+        this.accountBalance = accountBalance;
+        this.statusPrime = statusPrime;
     }
 
     public double getBalance() {
@@ -37,8 +50,16 @@ public class BankAccount {
         this.accountBalance -= amount;
     }
 
+    public boolean isStatusPrime() {
+        return statusPrime;
+    }
+
+    public void setStatusPrime(boolean statusPrime) {
+        this.statusPrime = statusPrime;
+    }
+
     // покупка подписки
-    public void buyPremium(Scanner scanner, BankAccount userBank){
+    public void buyPremium(BankAccount userBank){
 
         System.out.println("Подписка на 1 месяц: 1000.00");
         System.out.println("Подписка на 3 месяца: 3000.00");
