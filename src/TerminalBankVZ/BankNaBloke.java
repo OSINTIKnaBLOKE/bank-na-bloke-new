@@ -46,52 +46,31 @@ public class BankNaBloke {
 
             switch (inputMenu) {
                 // купить подписку 0
-                case 0:
-                    buyPremium(userBank);
-                    break;
+                case 0 -> buyPremium(userBank);
                 // 1. Пополнить баланс (себе)
-                case 1:
-                    depositAmount(time);
-                    break;
+                case 1 -> depositAmount(time);
                 // 2. Снять наличные
-                case 2:
-                    anAmountMoney(time);
-                    break;
+                case 2 -> anAmountMoney(time);
                 // 3. Показать историю операций
-                case 3:
-                    forOperation();
-                    break;
+                case 3 -> forOperation();
                 // 4. Показать баланс
-                case 4:
-                    System.out.println(getMyBalance());
-                    break;
+                case 4 -> System.out.println(getMyBalance());
                 // 5. Показать пользователей
-                case 5:
-                    databaseUser();
-                    break;
+                case 5 -> databaseUser();
                 // 6. Показать баланс пользователей
-                case 6:
-                    userBankBalance(userBank);
-                    break;
+                case 6 -> userBankBalance(userBank);
                 // 7. Заблокировать пользователя
-                case 7:
-                    System.out.println(banUserMode(userBank));
-                    break;
+                case 7 -> System.out.println(banUserMode(userBank));
                 // 8. Перевести деньги другому пользователю
-                case 8:
-                    System.out.println(transactionMeAndUser(userBank, time));
-                    break;
+                case 8 -> System.out.println(transactionMeAndUser(userBank, time));
                 // 9. Выход
-                case 9:
-                    System.err.println("Выход из системы...");
+                case 9 -> {
                     saveDatabase(userBank, time);
+                    System.err.println("Выход из системы...");
                     isActive = false;
-                    break;
-                case 10:
-                    transactionUserForUser(userBank);
-                    break;
-                default:
-                    System.err.println("Неизвестная операция " + TransactionStatusVZ.STATUS_ERROR);
+                }
+                case 10 -> transactionUserForUser(userBank);
+                default -> System.err.println("Неизвестная операция " + TransactionStatusVZ.STATUS_ERROR);
             }
         }
 
@@ -131,10 +110,8 @@ public class BankNaBloke {
 
         if (userBank.containsKey(inputUser)) {
             if (userBank.containsKey(inputUser1)) {
-
                 BankAccount user = userBank.get(inputUser);
                 BankAccount user1 = userBank.get(inputUser1);
-
                 try {
                     fundsTransfer(user, user1);
                 } catch (InsufficientFindException e) {
@@ -147,7 +124,6 @@ public class BankNaBloke {
             throw new NotUsersException("Пользователь отсутствует!");
         }
     }
-
     /**
      * Метод для регистрации нового пользователя
      *
@@ -159,12 +135,8 @@ public class BankNaBloke {
     private static void register(HashMap<String, BankAccount> userBank) throws NotUsersException {
         IO.println("Введите ваше имя для регистрации: ");
         String accOwner = SCANNER.nextLine();
-
-        if (accOwner.trim().isEmpty()) {
-            throw new NotUsersException("Ошибка! Имя не может быть пустым!");
-        }
-
-        if (userBank.containsKey(accOwner)) {
+        if (accOwner.trim().isEmpty()) throw new NotUsersException("Ошибка! Имя не может быть пустым!");
+        if (userBank.containsKey(accOwner)){
             IO.println("Добрый день! " + accOwner);
             return;
         }
@@ -206,9 +178,7 @@ public class BankNaBloke {
                 userBank.put(userNameTransaction, currentRecipientBalance);
                 String text = "Вы переводите сумму: " + transaction + " ользователю " + userNameTransaction;
                 saveDateTimeTransaction(text);
-            } else {
-                throw new InsufficientFindException("Недостаточно средст");
-            }
+            } else throw new InsufficientFindException("Недостаточно средст");
         }
         throw new NotUsersException("Пользователь не найден!");
     }
@@ -222,13 +192,10 @@ public class BankNaBloke {
             List<String> operation = Files.readAllLines(path);
             for (String line : operation) {
                 // пропускаем пустые строки
-                if (line.trim().isEmpty()) {
-                    continue;
-                }
-
+                if (line.trim().isEmpty()) continue;
                 IO.println(line);
             }
-        } catch (IOException e){
+        } catch (IOException e) {
             e.printStackTrace();
         }
     }
@@ -271,24 +238,15 @@ public class BankNaBloke {
     private static TransactionStatusVZ anAmountTransaction(double anAmountMoney,
                                                            boolean isPremium) {
         if (isPremium) {
-            if (anAmountMoney > MY_BALANCE) {
-                return TransactionStatusVZ.INSUFFICIENT_FIND;
-            }
-            if (anAmountMoney >= 100_000) {
-                return TransactionStatusVZ.LIMIT_EXCEEDED;
-            }
-
+            if (anAmountMoney > MY_BALANCE) return TransactionStatusVZ.INSUFFICIENT_FIND;
+            if (anAmountMoney >= 100_000) return TransactionStatusVZ.LIMIT_EXCEEDED;
             MY_BALANCE -= anAmountMoney;
             String text = "-" + anAmountMoney;
             saveDateTimeTransaction(text);
             return TransactionStatusVZ.STATUS_SUCCESSFULLY;
         } else {
-            if (anAmountMoney > MY_BALANCE) {
-                return TransactionStatusVZ.INSUFFICIENT_FIND;
-            }
-            if (anAmountMoney >= 50_000) {
-                return TransactionStatusVZ.LIMIT_EXCEEDED;
-            }
+            if (anAmountMoney > MY_BALANCE) return TransactionStatusVZ.INSUFFICIENT_FIND;
+            if (anAmountMoney >= 50_000) return TransactionStatusVZ.LIMIT_EXCEEDED;
             MY_BALANCE -= anAmountMoney;
             String text = "-" + anAmountMoney;
             saveDateTimeTransaction(text);
@@ -300,23 +258,14 @@ public class BankNaBloke {
     private static TransactionStatusVZ depStatusVZ(double depAmount,
                                                    boolean isPremium) {
         if (isPremium) {
-            if (depAmount < 0) {
-                return TransactionStatusVZ.INVALID_AMOUNT;
-            }
-            if (depAmount >= 100_000) {
-                return TransactionStatusVZ.INVALID_AMOUNT;
-            }
-
+            if (depAmount < 0) return TransactionStatusVZ.INVALID_AMOUNT;
+            if (depAmount >= 100_000) return TransactionStatusVZ.INVALID_AMOUNT;
             MY_BALANCE += depAmount;
             String text = "" + depAmount;
             saveDateTimeTransaction(text);
         } else {
-            if (depAmount < 0) {
-                return TransactionStatusVZ.INVALID_AMOUNT;
-            }
-            if (depAmount >= 50_000) {
-                return TransactionStatusVZ.INVALID_AMOUNT;
-            }
+            if (depAmount < 0) return TransactionStatusVZ.INVALID_AMOUNT;
+            if (depAmount >= 50_000) return TransactionStatusVZ.INVALID_AMOUNT;
             MY_BALANCE += depAmount;
             String text = "" + depAmount;
             saveDateTimeTransaction(text);
@@ -351,12 +300,9 @@ public class BankNaBloke {
                 user1.addMoney(deposit);
 
                 System.out.println(TransactionStatusVZ.STATUS_SUCCESSFULLY);
-            } else {
-                throw new InsufficientFindException("недостаточно средст!");
-            }
-        } else {
-            System.out.println(TransactionStatusVZ.INVALID_AMOUNT);
-        }
+            } else throw new InsufficientFindException("недостаточно средст!");
+
+        } else System.out.println(TransactionStatusVZ.INVALID_AMOUNT);
         String timeTransaction = "Пользователь " + user.getAccountOwner() + " Переводит деньги " + user1.getAccountOwner();
         saveDateTimeTransaction(timeTransaction);
     }
@@ -365,9 +311,7 @@ public class BankNaBloke {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
         Path path = Path.of("src/TerminalBankVZ/bankDatabase.txt");
         StringBuilder sb = new StringBuilder();
-
         String text = localDateTime.format(formatter);
-
         for (BankAccount account : userBank.values()) {
             sb.append(account.getAccountOwner())
                     .append(";")
@@ -378,7 +322,6 @@ public class BankNaBloke {
                     .append(text)
                     .append("\n");
         }
-
         try {
             Files.writeString(path, sb.toString());
             System.out.println("База данных успешно сохранена в файл!");
@@ -389,27 +332,20 @@ public class BankNaBloke {
 
     private static void loadDatabase(HashMap<String, BankAccount> userBank) {
         Path path = Path.of("src/TerminalBankVZ/bankDatabase.txt");
-
         if (!Files.exists(path)) {
             System.err.println("Файл базы данных не найден \n");
             System.err.println("Был создан новый файл");
             return;
         }
-
         try {
             List<String> list = Files.readAllLines(path);
-
             for (String line : list) {
                 // пропускаем пустые строки
-                if (line.trim().isEmpty()) {
-                    continue;
-                }
-
+                if (line.trim().isEmpty()) continue;
                 String[] data = line.split(";");
                 String name = data[0];
                 double balance = Double.parseDouble(data[1]);
                 boolean isPrime = Boolean.parseBoolean(data[2]);
-
                 userBank.put(name, new BankAccount(name, balance, isPrime));
             }
 
@@ -420,14 +356,10 @@ public class BankNaBloke {
 
     private static void databaseUser() {
         Path path = Path.of("src/TerminalBankVZ/bankDatabase.txt");
-
         try {
             List<String> list = Files.readAllLines(path);
-
             for (String line : list) {
-                if (line.trim().isEmpty()) {
-                    continue;
-                }
+                if (line.trim().isEmpty()) continue;
                 String[] data = line.split(";");
                 String name = data[0];
                 double balance = Double.parseDouble(data[1]);
@@ -444,7 +376,6 @@ public class BankNaBloke {
     static void saveDateTimeTransaction(String text){
         LocalDateTime time = LocalDateTime.now();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
-
         text = text + " " + time.format(formatter);
 
         try (BufferedWriter writer = new BufferedWriter(new FileWriter("src/TerminalBankVZ/TimeTransaction.txt", true))) {
