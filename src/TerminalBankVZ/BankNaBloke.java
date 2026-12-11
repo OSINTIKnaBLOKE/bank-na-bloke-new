@@ -1,6 +1,6 @@
 package TerminalBankVZ;
 
-import java.io.IOException;
+import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
@@ -12,8 +12,6 @@ import java.util.Scanner;
 public class BankNaBloke {
 
     private static final String NAME_COMPANY = "NA BLOKE";
-    private static HashMap<Double, String> HISTORY = new HashMap<>();
-    private static HashMap<BankAccount, LocalDateTime> HISTORY_USER = new HashMap<>();
     private static double MY_BALANCE = 1000.0;
     private static Scanner SCANNER = new Scanner(System.in);
     public static HashMap<String, BankAccount> userBank = new HashMap<>();
@@ -110,6 +108,8 @@ public class BankNaBloke {
         if (userBank.containsKey(input)) {
             BankAccount account = userBank.get(input);
             account.buyPremium();
+            String text = "Пользователь: " + input + " купил подписку";
+            saveDateTimeTransaction(text);
         }
     }
 
@@ -186,9 +186,10 @@ public class BankNaBloke {
      */
 
     private static TransactionStatusVZ transactionMeAndUser(HashMap<String, BankAccount> userBank,
-                                                            LocalDateTime localDateTime) throws IOException, NotUsersException, InsufficientFindException {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
-        String text = localDateTime.format(formatter);
+                                                            LocalDateTime localDateTime)
+            throws IOException,
+            NotUsersException,
+            InsufficientFindException {
         loadDatabase(userBank);
         IO.print("Кому перевести деньги? : ");
         String userNameTransaction = SCANNER.nextLine();
@@ -200,12 +201,11 @@ public class BankNaBloke {
 
             if (transaction <= MY_BALANCE) {
                 MY_BALANCE -= transaction;
-                HISTORY.put(-transaction, text);
-
                 BankAccount currentRecipientBalance = userBank.get(userNameTransaction);
                 currentRecipientBalance.addMoney(transaction);
-
                 userBank.put(userNameTransaction, currentRecipientBalance);
+                String text = "Вы переводите сумму: " + transaction + " ользователю " + userNameTransaction;
+                saveDateTimeTransaction(text);
             } else {
                 throw new InsufficientFindException("Недостаточно средст");
             }
@@ -216,8 +216,20 @@ public class BankNaBloke {
     // 3. Показать историю операций
     private static void forOperation() {
         IO.println("Список всех операций");
-        for (var integer : HISTORY.entrySet()) {
-            IO.println(integer.getKey() + " - " + integer.getValue());
+        Path path = Path.of("src/TerminalBankVZ/TimeTransaction.txt");
+
+        try {
+            List<String> operation = Files.readAllLines(path);
+            for (String line : operation) {
+                // пропускаем пустые строки
+                if (line.trim().isEmpty()) {
+                    continue;
+                }
+
+                IO.println(line);
+            }
+        } catch (IOException e){
+            e.printStackTrace();
         }
     }
 
@@ -228,8 +240,10 @@ public class BankNaBloke {
         IO.println("Сколько снять?: ");
         double anAmountMoney = SCANNER.nextDouble();
         SCANNER.nextLine();
-        IO.println("Деньги сняли " + anAmountTransaction(anAmountMoney, localDateTime, true) + " " + text);
+        IO.println("Деньги сняли " + anAmountTransaction(anAmountMoney, true) + " " + text);
 
+        String text1 = "" + anAmountMoney;
+        saveDateTimeTransaction(text1);
     }
 
     // 6. Показать баланс пользователей
@@ -246,16 +260,16 @@ public class BankNaBloke {
         IO.print("Пополнить баланс на ");
         double depositAmount = SCANNER.nextDouble();
         SCANNER.nextLine();
-        IO.println("Деньги усмешно зачислены: " + depStatusVZ(depositAmount, localDateTime, true) + " " + text);
+        IO.println("Деньги усмешно зачислены: " + depStatusVZ(depositAmount, true) + " " + text);
+
+        String text1 = "" + depositAmount;
+        saveDateTimeTransaction(text1);
     }
 
     // Проверкка на снятие
     // доп ко 2
     private static TransactionStatusVZ anAmountTransaction(double anAmountMoney,
-                                                           LocalDateTime localDateTime,
                                                            boolean isPremium) {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
-
         if (isPremium) {
             if (anAmountMoney > MY_BALANCE) {
                 return TransactionStatusVZ.INSUFFICIENT_FIND;
@@ -263,10 +277,10 @@ public class BankNaBloke {
             if (anAmountMoney >= 100_000) {
                 return TransactionStatusVZ.LIMIT_EXCEEDED;
             }
-            String txt = localDateTime.format(formatter);
 
             MY_BALANCE -= anAmountMoney;
-            HISTORY.put(-anAmountMoney, txt);
+            String text = "-" + anAmountMoney;
+            saveDateTimeTransaction(text);
             return TransactionStatusVZ.STATUS_SUCCESSFULLY;
         } else {
             if (anAmountMoney > MY_BALANCE) {
@@ -275,19 +289,16 @@ public class BankNaBloke {
             if (anAmountMoney >= 50_000) {
                 return TransactionStatusVZ.LIMIT_EXCEEDED;
             }
-            String txt = localDateTime.format(formatter);
-
             MY_BALANCE -= anAmountMoney;
-            HISTORY.put(-anAmountMoney, txt);
+            String text = "-" + anAmountMoney;
+            saveDateTimeTransaction(text);
         }
         return TransactionStatusVZ.STATUS_SUCCESSFULLY;
     }
 
     // доп к 1-ому
     private static TransactionStatusVZ depStatusVZ(double depAmount,
-                                                   LocalDateTime localDateTime,
                                                    boolean isPremium) {
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
         if (isPremium) {
             if (depAmount < 0) {
                 return TransactionStatusVZ.INVALID_AMOUNT;
@@ -295,9 +306,10 @@ public class BankNaBloke {
             if (depAmount >= 100_000) {
                 return TransactionStatusVZ.INVALID_AMOUNT;
             }
-            String text = localDateTime.format(formatter);
+
             MY_BALANCE += depAmount;
-            HISTORY.put(depAmount, text);
+            String text = "" + depAmount;
+            saveDateTimeTransaction(text);
         } else {
             if (depAmount < 0) {
                 return TransactionStatusVZ.INVALID_AMOUNT;
@@ -305,9 +317,9 @@ public class BankNaBloke {
             if (depAmount >= 50_000) {
                 return TransactionStatusVZ.INVALID_AMOUNT;
             }
-            String text = localDateTime.format(formatter);
             MY_BALANCE += depAmount;
-            HISTORY.put(depAmount, text);
+            String text = "" + depAmount;
+            saveDateTimeTransaction(text);
         }
         return TransactionStatusVZ.STATUS_SUCCESSFULLY;
     }
@@ -328,6 +340,7 @@ public class BankNaBloke {
 
     private static void fundsTransfer(BankAccount user,
                                       BankAccount user1) throws InsufficientFindException {
+
         System.out.println("Пользователь " + user.getAccountOwner() + " Переводит деньги " + user1.getAccountOwner());
         System.out.print("Сумма: ");
         double deposit = SCANNER.nextDouble();
@@ -344,6 +357,8 @@ public class BankNaBloke {
         } else {
             System.out.println(TransactionStatusVZ.INVALID_AMOUNT);
         }
+        String timeTransaction = "Пользователь " + user.getAccountOwner() + " Переводит деньги " + user1.getAccountOwner();
+        saveDateTimeTransaction(timeTransaction);
     }
 
     protected static void saveDatabase(HashMap<String, BankAccount> userBank, LocalDateTime localDateTime) {
@@ -424,7 +439,19 @@ public class BankNaBloke {
             System.err.println(TransactionStatusVZ.STATUS_ERROR);
         }
     }
-}
 
-// Разработчик устал уже писать и переделывать этот код
-//
+    // сейвит время транзакции ()
+    static void saveDateTimeTransaction(String text){
+        LocalDateTime time = LocalDateTime.now();
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
+
+        text = text + " " + time.format(formatter);
+
+        try (BufferedWriter writer = new BufferedWriter(new FileWriter("src/TerminalBankVZ/TimeTransaction.txt", true))) {
+            writer.write(text);
+            writer.newLine();
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+}
